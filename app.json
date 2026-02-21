@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "VNews",
+    "slug": "vnews",
+    "scheme": "vnews",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+
+    "icon": "./assets/images/icon.png",
+
+    "assetBundlePatterns": ["**/*"],
+
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#0B0F1A"
+    },
+
+    "android": {
+      "package": "com.vnews.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#0B0F1A"
+      }
+    },
+
+    "plugins": ["expo-audio"],
+
+    "extra": {
+      "eas": {
+        "projectId": "c65556cf-1e27-4413-b6fe-bf30696aa83f"
+      }
+    }
+  }
+}
