@@ -6,17 +6,22 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-
     "icon": "./assets/images/icon.png",
-
-    "assetBundlePatterns": ["**/*"],
-
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "updates": {
+      "enabled": false,
+      "checkAutomatically": "ON_ERROR_RECOVERY"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
     "splash": {
       "image": "./assets/images/splash.png",
       "resizeMode": "cover",
       "backgroundColor": "#0B0F1A"
     },
-
     "android": {
       "package": "com.vnews.app",
       "adaptiveIcon": {
@@ -24,9 +29,11 @@
         "backgroundColor": "#0B0F1A"
       }
     },
-
-    "plugins": ["expo-audio"],
-
+    "plugins": [
+      "expo-audio",
+      "expo-font",
+      "expo-router"
+    ],
     "extra": {
       "eas": {
         "projectId": "c65556cf-1e27-4413-b6fe-bf30696aa83f"

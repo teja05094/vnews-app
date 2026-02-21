@@ -8,13 +8,11 @@ import {
   Linking,
 } from "react-native";
 
-import { useAudio } from "../context/AudioContext";
-
 const FALLBACK =
   "https://via.placeholder.com/800x500/111827/FFD54F?text=VNews";
 
-export default function NewsCard({ article }) {
-  const { playAudio } = useAudio();
+export default function NewsCard({ article, premium, height }) {
+  if (!article) return null;
 
   const {
     title,
@@ -25,31 +23,22 @@ export default function NewsCard({ article }) {
     publishedAgo,
   } = article;
 
-  const isBreaking = publishedAgo?.includes("minute");
-
   return (
-    <TouchableOpacity
-      activeOpacity={0.92}
-      style={styles.card}
-      onPress={() => Linking.openURL(link)}
-    >
+    <View style={[styles.container, { height }]}>
+
       <Image
         source={{ uri: image || FALLBACK }}
         style={styles.image}
+        resizeMode="cover"
       />
 
-      {isBreaking && (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>BREAKING</Text>
-        </View>
-      )}
-
       <View style={styles.content}>
+
         <Text style={styles.source}>
           {source} • {publishedAgo}
         </Text>
 
-        <Text style={styles.title}>
+        <Text style={[styles.title, premium && styles.premiumTitle]}>
           {title}
         </Text>
 
@@ -57,99 +46,64 @@ export default function NewsCard({ article }) {
           {description}
         </Text>
 
-        <View style={styles.footer}>
+        {link && (
           <TouchableOpacity
-            style={styles.listenBtn}
-            onPress={() => playAudio(`${title}. ${description}`)}
-          >
-            <Text style={styles.listenText}>Listen</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.readBtn}
             onPress={() => Linking.openURL(link)}
+            activeOpacity={0.7}
           >
-            <Text style={styles.readText}>Read Full</Text>
+            <Text style={styles.readLink}>
+              Continue reading →
+            </Text>
           </TouchableOpacity>
-        </View>
+        )}
+
       </View>
-    </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 16,
+  container: {
+    marginHorizontal: 20,
     marginVertical: 18,
-    borderRadius: 26,
+    borderRadius: 24,
     overflow: "hidden",
-    backgroundColor: "#161616",
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 5,
+    backgroundColor: "#161B26",
   },
   image: {
     width: "100%",
-    height: 300,
-  },
-  badge: {
-    position: "absolute",
-    top: 16,
-    left: 16,
-    backgroundColor: "#FFD54F",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  badgeText: {
-    fontWeight: "800",
-    fontSize: 10,
+    height: 220,
   },
   content: {
-    padding: 18,
+    flex: 1,
+    padding: 24,
   },
   source: {
     color: "#FFD54F",
-    fontWeight: "700",
+    fontWeight: "600",
     fontSize: 12,
   },
   title: {
     color: "#FFFFFF",
     fontSize: 22,
     fontWeight: "800",
-    marginTop: 6,
-    lineHeight: 28,
+    marginTop: 14,
+    lineHeight: 30,
+  },
+  premiumTitle: {
+    fontSize: 25,
+    lineHeight: 34,
   },
   summary: {
     color: "#C5C8D4",
-    marginTop: 10,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  footer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     marginTop: 18,
+    fontSize: 17,
+    lineHeight: 28,
   },
-  listenBtn: {
-    borderWidth: 1.5,
-    borderColor: "#FFD54F",
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 24,
-  },
-  listenText: {
+  readLink: {
+    marginTop: 22,
     color: "#FFD54F",
-    fontWeight: "700",
-  },
-  readBtn: {
-    backgroundColor: "#FFD54F",
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 24,
-  },
-  readText: {
-    fontWeight: "800",
+    fontSize: 14,
+    fontWeight: "600",
   },
 });

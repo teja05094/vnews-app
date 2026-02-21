@@ -1,45 +1,55 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   View,
+  Text,
   FlatList,
   StyleSheet,
   ActivityIndicator,
-  Text,
   StatusBar,
   RefreshControl,
+  Dimensions,
+  SafeAreaView,
 } from "react-native";
+
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import CategoryTabs from "../components/CategoryTabs";
 import NewsCard from "../components/NewsCard";
-import HeroCarousel from "../components/HeroCarousel";
 
 const API = "https://vnews-backend.onrender.com/v1/news";
+const SCREEN_HEIGHT = Dimensions.get("window").height;
 
 export default function HomeScreen() {
   const [category, setCategory] = useState("india");
   const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
+  const [headerHeight, setHeaderHeight] = useState(0);
 
-  async function fetchNews(cat) {
-    if (!articles.length) setLoading(true);
+  const flatRef = useRef(null);
+  const tabBarHeight = useBottomTabBarHeight();
+  const insets = useSafeAreaInsets();
 
+  const availableHeight =
+    SCREEN_HEIGHT -
+    headerHeight -
+    tabBarHeight -
+    insets.bottom;
+
+  const fetchNews = async (cat) => {
     try {
       const res = await fetch(`${API}/${cat}`);
       const json = await res.json();
-
-      const unique = removeVisualDuplicates(json?.articles || []);
-      setArticles(unique);
-      setLastUpdated("Updated just now");
-    } catch (e) {
-      console.log("NEWS FETCH ERROR:", e);
+      setArticles(json?.articles || []);
+    } catch (error) {
+      console.log("NEWS FETCH ERROR:", error);
       setArticles([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }
+  };
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -47,51 +57,51 @@ export default function HomeScreen() {
   }, [category]);
 
   useEffect(() => {
+    setLoading(true);
     fetchNews(category);
+    flatRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [category]);
 
-  const breaking = articles.filter(a => a?.publishedAgo?.includes("minute"));
-  const heroArticles = breaking.length
-    ? breaking.slice(0, 3)
-    : articles.slice(0, 3);
-
-  const heroIds = new Set(heroArticles.map(a => a?.id));
-  const feedArticles = articles.filter(a => !heroIds.has(a?.id));
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.loader}>
+        <StatusBar barStyle="light-content" />
+        <ActivityIndicator size="large" color="#FFD54F" />
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
 
-      <Text style={styles.logo}>VNews</Text>
-
-      {lastUpdated && (
-        <Text style={styles.updated}>{lastUpdated}</Text>
-      )}
-
-      <CategoryTabs
-        category={category}
-        onChange={setCategory}
-      />
-
-      {loading && (
-        <ActivityIndicator
-          size="large"
-          color="#FFD54F"
-          style={{ marginTop: 20 }}
-        />
-      )}
-
-      <FlatList
-        data={feedArticles}
-        keyExtractor={(item, index) =>
-          item?.id?.toString() || index.toString()
+      {/* HEADER */}
+      <View
+        onLayout={(e) =>
+          setHeaderHeight(e.nativeEvent.layout.height)
         }
+      >
+        <Text style={styles.logo}>VNews</Text>
+        <CategoryTabs
+          category={category}
+          onChange={setCategory}
+        />
+      </View>
+
+      {/* FEED */}
+      <FlatList
+        ref={flatRef}
+        data={articles}
+        keyExtractor={(item) => item?.id?.toString()}
+        pagingEnabled
+        snapToInterval={availableHeight}
+        decelerationRate="fast"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 160 }}
-        initialNumToRender={5}
-        maxToRenderPerBatch={5}
-        windowSize={7}
-        removeClippedSubviews={true}
+        getItemLayout={(data, index) => ({
+          length: availableHeight,
+          offset: availableHeight * index,
+          index,
+        })}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -99,65 +109,34 @@ export default function HomeScreen() {
             tintColor="#FFD54F"
           />
         }
-        ListHeaderComponent={
-          <HeroCarousel articles={heroArticles} />
-        }
-        ListFooterComponent={
-          <View style={styles.footerBox}>
-            <Text style={styles.disclaimer}>
-              News content is sourced from third-party publishers.
-              VNews provides summarized information for quick understanding
-              and does not claim ownership of external articles.
-            </Text>
-          </View>
-        }
-        renderItem={({ item }) => (
-          <NewsCard article={item} />
+        renderItem={({ item, index }) => (
+          <NewsCard
+            article={item}
+            premium={index === 0}
+            height={availableHeight}
+          />
         )}
       />
-    </View>
+    </SafeAreaView>
   );
-}
-
-/**********************
- SMART FRONTEND DUPLICATE FILTER
-**********************/
-function removeVisualDuplicates(articles) {
-  const seen = new Set();
-  return articles.filter(article => {
-    const title = article.title?.toLowerCase().slice(0, 60);
-    if (seen.has(title)) return false;
-    seen.add(title);
-    return true;
-  });
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#121212",
+    backgroundColor: "#0B0F1A",
+  },
+  loader: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#0B0F1A",
   },
   logo: {
-    color: "#FFD54F",
     fontSize: 32,
     fontWeight: "900",
-    paddingTop: 24,
-    paddingHorizontal: 20,
-  },
-  updated: {
-    color: "#8A8A8A",
-    fontSize: 12,
-    paddingHorizontal: 20,
-    marginBottom: 4,
-  },
-  footerBox: {
-    paddingHorizontal: 30,
-    paddingBottom: 40,
-  },
-  disclaimer: {
-    color: "#8A8A8A",
-    fontSize: 12,
-    textAlign: "center",
-    lineHeight: 18,
+    color: "#FFD54F",
+    marginHorizontal: 20,
+    marginTop: 16,
   },
 });
