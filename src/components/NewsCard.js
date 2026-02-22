@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   Linking,
 } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
 const FALLBACK =
   "https://via.placeholder.com/800x500/111827/FFD54F?text=VNews";
 
 export default function NewsCard({ article, premium, height }) {
-  if (!article) return null;
+  if (!article || !height) return null;
 
   const {
     title,
@@ -23,16 +24,23 @@ export default function NewsCard({ article, premium, height }) {
     publishedAgo,
   } = article;
 
+  const imageHeight = Math.floor(height * 0.4);
+  const contentHeight = height - imageHeight;
+
   return (
     <View style={[styles.container, { height }]}>
 
-      <Image
-        source={{ uri: image || FALLBACK }}
-        style={styles.image}
-        resizeMode="cover"
-      />
+      {/* IMAGE 40% */}
+      <View style={{ height: imageHeight }}>
+        <Image
+          source={{ uri: image || FALLBACK }}
+          style={styles.image}
+          resizeMode="cover"
+        />
+      </View>
 
-      <View style={styles.content}>
+      {/* CONTENT 60% */}
+      <View style={[styles.content, { height: contentHeight }]}>
 
         <Text style={styles.source}>
           {source} • {publishedAgo}
@@ -42,17 +50,27 @@ export default function NewsCard({ article, premium, height }) {
           {title}
         </Text>
 
-        <Text style={styles.summary}>
-          {description}
-        </Text>
+        <View style={styles.summaryWrapper}>
+          <Text style={styles.summary}>
+            {description}
+          </Text>
+
+          {/* PREMIUM FADE OVERLAY */}
+          <LinearGradient
+            colors={["transparent", "#0B0F1A"]}
+            style={styles.fade}
+            pointerEvents="none"
+          />
+        </View>
 
         {link && (
           <TouchableOpacity
             onPress={() => Linking.openURL(link)}
-            activeOpacity={0.7}
+            activeOpacity={0.8}
+            style={styles.readWrapper}
           >
             <Text style={styles.readLink}>
-              Continue reading →
+              Continue Reading →
             </Text>
           </TouchableOpacity>
         )}
@@ -64,46 +82,68 @@ export default function NewsCard({ article, premium, height }) {
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: 20,
-    marginVertical: 18,
-    borderRadius: 24,
-    overflow: "hidden",
-    backgroundColor: "#161B26",
+    width: "100%",
+    backgroundColor: "#0B0F1A",
   },
+
   image: {
     width: "100%",
-    height: 220,
+    height: "100%",
   },
+
   content: {
-    flex: 1,
-    padding: 24,
+    paddingHorizontal: 22,
+    paddingTop: 22,
+    paddingBottom: 20,
+    justifyContent: "space-between",
   },
+
   source: {
     color: "#FFD54F",
     fontWeight: "600",
     fontSize: 12,
+    letterSpacing: 0.4,
   },
+
   title: {
     color: "#FFFFFF",
     fontSize: 22,
     fontWeight: "800",
-    marginTop: 14,
+    marginTop: 10,
     lineHeight: 30,
   },
+
   premiumTitle: {
-    fontSize: 25,
+    fontSize: 26,
     lineHeight: 34,
   },
+
+  summaryWrapper: {
+    position: "relative",
+    marginTop: 16,
+  },
+
   summary: {
     color: "#C5C8D4",
-    marginTop: 18,
-    fontSize: 17,
-    lineHeight: 28,
+    fontSize: 16,
+    lineHeight: 24,
   },
+
+  fade: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 40,
+  },
+
+  readWrapper: {
+    marginTop: 18,
+  },
+
   readLink: {
-    marginTop: 22,
     color: "#FFD54F",
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 });

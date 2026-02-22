@@ -41,7 +41,7 @@ export default function HomeScreen() {
     try {
       const res = await fetch(`${API}/${cat}`);
       const json = await res.json();
-      setArticles(json?.articles || []);
+      setArticles(Array.isArray(json?.articles) ? json.articles : []);
     } catch (error) {
       console.log("NEWS FETCH ERROR:", error);
       setArticles([]);
@@ -71,11 +71,14 @@ export default function HomeScreen() {
     );
   }
 
+  if (availableHeight <= 0) {
+    return null; // Prevent layout crash during first render
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" />
 
-      {/* HEADER */}
       <View
         onLayout={(e) =>
           setHeaderHeight(e.nativeEvent.layout.height)
@@ -88,16 +91,18 @@ export default function HomeScreen() {
         />
       </View>
 
-      {/* FEED */}
       <FlatList
         ref={flatRef}
         data={articles}
-        keyExtractor={(item) => item?.id?.toString()}
+        extraData={category}
+        keyExtractor={(item, index) =>
+          item?.id ? item.id.toString() : index.toString()
+        }
         pagingEnabled
         snapToInterval={availableHeight}
         decelerationRate="fast"
         showsVerticalScrollIndicator={false}
-        getItemLayout={(data, index) => ({
+        getItemLayout={(_, index) => ({
           length: availableHeight,
           offset: availableHeight * index,
           index,
@@ -108,6 +113,13 @@ export default function HomeScreen() {
             onRefresh={onRefresh}
             tintColor="#FFD54F"
           />
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>
+              No news available.
+            </Text>
+          </View>
         }
         renderItem={({ item, index }) => (
           <NewsCard
@@ -138,5 +150,14 @@ const styles = StyleSheet.create({
     color: "#FFD54F",
     marginHorizontal: 20,
     marginTop: 16,
+  },
+  emptyContainer: {
+    height: 300,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  emptyText: {
+    color: "#777",
+    fontSize: 16,
   },
 });
