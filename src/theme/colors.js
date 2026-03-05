@@ -1,8 +1,10 @@
-export default {
-  background: "#121212",
-  card: "#1E1E1E",
-  primary: "#FFD54F", // golden yellow
+export const Colors = {
+  background: "#0B0F1A",
+  card: "#121826",
+  border: "#1F2638",
+  primary: "#FFD54F",
   textPrimary: "#FFFFFF",
-  textSecondary: "#B0B0B0",
-  border: "#2A2A2A",
+  textSecondary: "#B8C0D4",
+  overlayDark: "rgba(11,15,26,0.85)",
+  overlayLight: "rgba(0,0,0,0.35)",
 };

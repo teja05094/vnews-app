@@ -7,7 +7,7 @@ export function getSourceName(url = "") {
   }
 }
 
-export function limitWords(text = "", min = 40, max = 50) {
+export function limitWords(text = "", min = 50, max = 60) {
   if (!text) return "";
 
   const clean = text.replace(/\s+/g, " ").trim();

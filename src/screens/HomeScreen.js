@@ -1,163 +1,306 @@
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import React, { useEffect, useState, useRef } from "react";
+
 import {
-  View,
-  Text,
-  FlatList,
-  StyleSheet,
-  ActivityIndicator,
-  StatusBar,
-  RefreshControl,
-  Dimensions,
-  SafeAreaView,
+View,
+Text,
+FlatList,
+StyleSheet,
+ActivityIndicator,
+Dimensions,
+StatusBar,
+RefreshControl
 } from "react-native";
 
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import CategoryTabs from "../components/CategoryTabs";
 import NewsCard from "../components/NewsCard";
 
-const API = "https://vnews-backend.onrender.com/v1/news";
-const SCREEN_HEIGHT = Dimensions.get("window").height;
 
-export default function HomeScreen() {
-  const [category, setCategory] = useState("india");
-  const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [headerHeight, setHeaderHeight] = useState(0);
+/******** API ********/
 
-  const flatRef = useRef(null);
-  const tabBarHeight = useBottomTabBarHeight();
-  const insets = useSafeAreaInsets();
+const API =
+"https://vnews-backend.onrender.com/news";
 
-  const availableHeight =
-    SCREEN_HEIGHT -
-    headerHeight -
-    tabBarHeight -
-    insets.bottom;
 
-  const fetchNews = async (cat) => {
-    try {
-      const res = await fetch(`${API}/${cat}`);
-      const json = await res.json();
-      setArticles(Array.isArray(json?.articles) ? json.articles : []);
-    } catch (error) {
-      console.log("NEWS FETCH ERROR:", error);
-      setArticles([]);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+/******** SCREEN ********/
 
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchNews(category);
-  }, [category]);
+const SCREEN_HEIGHT =
+Dimensions.get("window").height;
 
-  useEffect(() => {
-    setLoading(true);
-    fetchNews(category);
-    flatRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [category]);
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.loader}>
-        <StatusBar barStyle="light-content" />
-        <ActivityIndicator size="large" color="#FFD54F" />
-      </SafeAreaView>
-    );
-  }
+/******** COMPONENT ********/
 
-  if (availableHeight <= 0) {
-    return null; // Prevent layout crash during first render
-  }
+export default function HomeScreen(){
 
-  return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" />
+const [category,setCategory]=useState("india");
 
-      <View
-        onLayout={(e) =>
-          setHeaderHeight(e.nativeEvent.layout.height)
-        }
-      >
-        <Text style={styles.logo}>VNews</Text>
-        <CategoryTabs
-          category={category}
-          onChange={setCategory}
-        />
-      </View>
+const [articles,setArticles]=useState([]);
 
-      <FlatList
-        ref={flatRef}
-        data={articles}
-        extraData={category}
-        keyExtractor={(item, index) =>
-          item?.id ? item.id.toString() : index.toString()
-        }
-        pagingEnabled
-        snapToInterval={availableHeight}
-        decelerationRate="fast"
-        showsVerticalScrollIndicator={false}
-        getItemLayout={(_, index) => ({
-          length: availableHeight,
-          offset: availableHeight * index,
-          index,
-        })}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor="#FFD54F"
-          />
-        }
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>
-              No news available.
-            </Text>
-          </View>
-        }
-        renderItem={({ item, index }) => (
-          <NewsCard
-            article={item}
-            premium={index === 0}
-            height={availableHeight}
-          />
-        )}
-      />
-    </SafeAreaView>
-  );
+const [loading,setLoading]=useState(true);
+
+const [refreshing,setRefreshing]=useState(false);
+
+const [headerHeight,setHeaderHeight]=useState(0);
+
+const flatRef=useRef(null);
+
+
+/******** PERFECT CARD HEIGHT ********/
+
+const CARD_HEIGHT =
+SCREEN_HEIGHT
+-
+headerHeight
+-
+70; // bottom tab safe
+
+
+/******** FETCH NEWS ********/
+
+const fetchNews = async(cat)=>{
+
+try{
+
+const res =
+await fetch(`${API}/${cat}`);
+
+const data =
+await res.json();
+
+if(Array.isArray(data)){
+
+setArticles(data);
+
+}else{
+
+setArticles([]);
+
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0B0F1A",
-  },
-  loader: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#0B0F1A",
-  },
-  logo: {
-    fontSize: 32,
-    fontWeight: "900",
-    color: "#FFD54F",
-    marginHorizontal: 20,
-    marginTop: 16,
-  },
-  emptyContainer: {
-    height: 300,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  emptyText: {
-    color: "#777",
-    fontSize: 16,
-  },
+}catch(e){
+
+console.log("API ERROR",e);
+
+setArticles([]);
+
+}
+
+setLoading(false);
+
+setRefreshing(false);
+
+};
+
+
+/******** CATEGORY CHANGE ********/
+
+useEffect(()=>{
+
+setLoading(true);
+
+fetchNews(category);
+
+flatRef.current?.
+scrollToOffset({
+offset:0,
+animated:false
+});
+
+},[category]);
+
+
+/******** REFRESH ********/
+
+const onRefresh=()=>{
+
+setRefreshing(true);
+
+fetchNews(category);
+
+};
+
+
+/******** LOADING ********/
+
+if(loading){
+
+return(
+
+<SafeAreaView style={styles.center}>
+
+<ActivityIndicator
+size="large"
+color="#FFD54F"
+/>
+
+<Text style={{color:"white",marginTop:10}}>
+Loading news...
+</Text>
+
+</SafeAreaView>
+
+);
+
+}
+
+
+/******** UI ********/
+
+return(
+
+<SafeAreaView style={styles.container}>
+
+<StatusBar barStyle="light-content"/>
+
+
+{/* HEADER */}
+
+<View
+onLayout={(e)=>
+setHeaderHeight(
+e.nativeEvent.layout.height
+)
+}
+style={styles.header}
+>
+
+<Text style={styles.logo}>
+VNews
+</Text>
+
+<CategoryTabs
+category={category}
+onChange={setCategory}
+/>
+
+</View>
+
+
+
+{/* NEWS FEED */}
+<FlatList
+
+ref={flatRef}
+
+data={articles}
+
+pagingEnabled
+
+showsVerticalScrollIndicator={false}
+
+keyExtractor={(item,index)=>
+item?.id ? item.id : index.toString()
+}
+
+refreshControl={
+
+<RefreshControl
+refreshing={refreshing}
+onRefresh={onRefresh}
+tintColor="#FFD54F"
+/>
+
+}
+
+renderItem={({item})=>(
+
+<NewsCard
+article={item}
+height={CARD_HEIGHT}
+/>
+
+)}
+
+/>
+
+
+/******** PERFORMANCE ********/
+
+removeClippedSubviews
+windowSize={3}
+initialNumToRender={3}
+maxToRenderPerBatch={3}
+updateCellsBatchingPeriod={50}
+
+keyExtractor={(item, index) =>
+  item?.id ? item.id : index.toString()
+}
+
+getItemLayout={(data,index)=>({
+
+length:CARD_HEIGHT,
+
+offset:CARD_HEIGHT*index,
+
+index
+
+})}
+
+
+refreshControl={
+
+<RefreshControl
+
+refreshing={refreshing}
+
+onRefresh={onRefresh}
+
+tintColor="#FFD54F"
+
+/>
+
+}
+
+
+renderItem={({item})=>(
+
+<NewsCard
+
+article={item}
+
+height={CARD_HEIGHT}
+
+/>
+
+)}
+
+/>
+
+</SafeAreaView>
+
+);
+
+}
+
+
+/******** STYLES ********/
+
+const styles=StyleSheet.create({
+
+container:{
+flex:1,
+backgroundColor:"#0B0F1A"
+},
+
+center:{
+flex:1,
+justifyContent:"center",
+alignItems:"center",
+backgroundColor:"#0B0F1A"
+},
+
+header:{
+paddingTop:12,
+paddingBottom:6
+},
+
+logo:{
+fontSize:32,
+fontWeight:"900",
+color:"#FFD54F",
+marginHorizontal:20,
+marginBottom:8
+}
+
 });

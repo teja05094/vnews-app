@@ -1,15 +1,22 @@
 import { API_BASE_URL } from "../config/api";
 
-export async function fetchNews(category, limit = 20) {
-  const res = await fetch(
-    `${API_BASE_URL}/v1/news/${category}?limit=${limit}`
-  );
+export async function fetchNews(category) {
 
-  const json = await res.json();
+  const url = `${API_BASE_URL}/news/${category}`;
 
-  if (!json.ok) {
-    throw new Error("API error");
-  }
+  console.log("FETCHING URL:", url);
 
-  return json.articles;
+  const res = await fetch(url);
+
+  console.log("STATUS:", res.status);
+
+  const text = await res.text();
+
+  console.log("RAW RESPONSE:", text.substring(0,200));
+
+  const json = JSON.parse(text);
+
+  console.log("PARSED:", json.length);
+
+  return json;
 }

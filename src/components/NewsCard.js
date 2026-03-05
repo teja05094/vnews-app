@@ -1,149 +1,279 @@
-import React from "react";
+import React, { useRef } from "react";
 import {
-  View,
-  Text,
-  Image,
-  StyleSheet,
-  TouchableOpacity,
-  Linking,
+View,
+Text,
+Image,
+StyleSheet,
+TouchableOpacity,
+Linking
 } from "react-native";
+
 import { LinearGradient } from "expo-linear-gradient";
+import { Audio } from "expo-av";
 
-const FALLBACK =
-  "https://via.placeholder.com/800x500/111827/FFD54F?text=VNews";
+import getAudioUrl from "../services/audioApi";
 
-export default function NewsCard({ article, premium, height }) {
-  if (!article || !height) return null;
+export default function NewsCard({ article, height }) {
 
-  const {
-    title,
-    description,
-    image,
-    link,
-    source,
-    publishedAgo,
-  } = article;
+if (!article) return null;
 
-  const imageHeight = Math.floor(height * 0.4);
-  const contentHeight = height - imageHeight;
+/******** SAFE DATA ********/
 
-  return (
-    <View style={[styles.container, { height }]}>
+const title = article?.title || "No Title";
 
-      {/* IMAGE 40% */}
-      <View style={{ height: imageHeight }}>
-        <Image
-          source={{ uri: image || FALLBACK }}
-          style={styles.image}
-          resizeMode="cover"
-        />
-      </View>
+const description =
+article?.summary ||
+article?.description ||
+"Summary unavailable.";
 
-      {/* CONTENT 60% */}
-      <View style={[styles.content, { height: contentHeight }]}>
+const image =
+article?.image ||
+"https://picsum.photos/600/400";
 
-        <Text style={styles.source}>
-          {source} • {publishedAgo}
-        </Text>
+const link = article?.url || "";
 
-        <Text style={[styles.title, premium && styles.premiumTitle]}>
-          {title}
-        </Text>
+const source =
+article?.source || "VNews";
 
-        <View style={styles.summaryWrapper}>
-          <Text style={styles.summary}>
-            {description}
-          </Text>
+const time =
+article?.time || "now";
 
-          {/* PREMIUM FADE OVERLAY */}
-          <LinearGradient
-            colors={["transparent", "#0B0F1A"]}
-            style={styles.fade}
-            pointerEvents="none"
-          />
-        </View>
+const imageHeight = height * 0.34;
 
-        {link && (
-          <TouchableOpacity
-            onPress={() => Linking.openURL(link)}
-            activeOpacity={0.8}
-            style={styles.readWrapper}
-          >
-            <Text style={styles.readLink}>
-              Continue Reading →
-            </Text>
-          </TouchableOpacity>
-        )}
+/******** AUDIO PLAYER ********/
 
-      </View>
-    </View>
-  );
+const soundRef = useRef(null);
+
+const playAudio = async () => {
+
+try{
+
+const text = title + ". " + description;
+
+const url = await getAudioUrl(text);
+
+if(!url) return;
+
+/* stop previous audio */
+
+if(soundRef.current){
+await soundRef.current.stopAsync();
+await soundRef.current.unloadAsync();
 }
 
-const styles = StyleSheet.create({
-  container: {
-    width: "100%",
-    backgroundColor: "#0B0F1A",
-  },
+/* load new audio */
 
-  image: {
-    width: "100%",
-    height: "100%",
-  },
+const { sound } =
+await Audio.Sound.createAsync(
+{ uri:url },
+{ shouldPlay:true }
+);
 
-  content: {
-    paddingHorizontal: 22,
-    paddingTop: 22,
-    paddingBottom: 20,
-    justifyContent: "space-between",
-  },
+soundRef.current = sound;
 
-  source: {
-    color: "#FFD54F",
-    fontWeight: "600",
-    fontSize: 12,
-    letterSpacing: 0.4,
-  },
+}catch(e){
 
-  title: {
-    color: "#FFFFFF",
-    fontSize: 22,
-    fontWeight: "800",
-    marginTop: 10,
-    lineHeight: 30,
-  },
+console.log("Audio error:",e);
 
-  premiumTitle: {
-    fontSize: 26,
-    lineHeight: 34,
-  },
+}
 
-  summaryWrapper: {
-    position: "relative",
-    marginTop: 16,
-  },
+};
 
-  summary: {
-    color: "#C5C8D4",
-    fontSize: 16,
-    lineHeight: 24,
-  },
+/******** UI ********/
 
-  fade: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 40,
-  },
+return(
 
-  readWrapper: {
-    marginTop: 18,
-  },
+<View style={[styles.outer,{height}]}>
 
-  readLink: {
-    color: "#FFD54F",
-    fontSize: 14,
-    fontWeight: "700",
-  },
+<View style={[
+styles.card,
+{height:height-24}
+]}>
+
+{/* IMAGE */}
+
+<View style={{height:imageHeight}}>
+
+<Image
+source={{uri:image}}
+style={styles.image}
+resizeMode="cover"
+/>
+
+<LinearGradient
+colors={[
+"transparent",
+"rgba(0,0,0,0.7)"
+]}
+style={styles.gradient}
+/>
+
+<Text
+numberOfLines={3}
+style={styles.title}
+>
+
+{title}
+
+</Text>
+
+</View>
+
+{/* CONTENT */}
+
+<View style={styles.content}>
+
+<View>
+
+<Text style={styles.source}>
+{source} • {time}
+</Text>
+
+<Text
+style={styles.summary}
+numberOfLines={10}
+>
+
+{description}
+
+</Text>
+
+</View>
+
+{/* AUDIO BUTTON */}
+
+<TouchableOpacity
+style={styles.audioBtn}
+onPress={playAudio}
+activeOpacity={0.8}
+>
+
+<View style={styles.circle}>
+<Text style={styles.playIcon}>▶</Text>
+</View>
+
+<Text style={styles.listenText}>
+Listen
+</Text>
+
+</TouchableOpacity>
+
+{/* LINK */}
+
+<TouchableOpacity
+onPress={()=>link && Linking.openURL(link)}
+activeOpacity={0.8}
+>
+
+<Text style={styles.cta}>
+Tap to know more
+</Text>
+
+</TouchableOpacity>
+
+</View>
+
+</View>
+
+</View>
+
+);
+
+}
+
+/******** STYLES ********/
+
+const styles=StyleSheet.create({
+
+outer:{
+paddingTop:6,
+paddingBottom:6
+},
+
+card:{
+backgroundColor:"#141B2D",
+borderRadius:22,
+overflow:"hidden",
+marginHorizontal:18,
+justifyContent:"space-between"
+},
+
+image:{
+width:"100%",
+height:"100%",
+position:"absolute"
+},
+
+gradient:{
+position:"absolute",
+bottom:0,
+height:"60%",
+width:"100%"
+},
+
+title:{
+position:"absolute",
+bottom:18,
+left:18,
+right:18,
+color:"#FFF",
+fontSize:20,
+fontWeight:"700",
+lineHeight:26,
+textShadowColor:"rgba(0,0,0,0.6)",
+textShadowOffset:{width:0,height:1},
+textShadowRadius:3
+},
+
+content:{
+flex:1,
+padding:20,
+justifyContent:"space-between"
+},
+
+source:{
+fontSize:12,
+color:"#9AA6C0",
+marginBottom:10
+},
+
+summary:{
+fontSize:15.5,
+color:"#D6DCE8",
+lineHeight:24
+},
+
+audioBtn:{
+flexDirection:"row",
+alignItems:"center",
+marginTop:14
+},
+
+circle:{
+width:38,
+height:38,
+borderRadius:20,
+backgroundColor:"#FFD54F",
+justifyContent:"center",
+alignItems:"center",
+marginRight:10
+},
+
+playIcon:{
+fontSize:14,
+fontWeight:"bold"
+},
+
+listenText:{
+color:"#FFD54F",
+fontSize:15,
+fontWeight:"600"
+},
+
+cta:{
+color:"#FFD54F",
+marginTop:14,
+fontWeight:"600"
+}
+
 });

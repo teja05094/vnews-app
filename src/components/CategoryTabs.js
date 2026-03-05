@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React from "react";
 import {
   View,
   Text,
@@ -7,21 +7,23 @@ import {
   StyleSheet,
 } from "react-native";
 
-const GOLD = "#FFD54F";
-const DARK = "#1B1B1B";
-const MUTED = "#9E9E9E";
-
 const CATEGORIES = [
   { key: "india", label: "India" },
-  { key: "inspire-india", label: "Inspire" },
+
+  { key: "inspire-india", label: "Inspire India" },
+
   { key: "business", label: "Business" },
+
   { key: "technology", label: "Technology" },
+
   { key: "world", label: "World" },
+
   { key: "sports", label: "Sports" },
+
   { key: "entertainment", label: "Entertainment" },
 ];
 
-function CategoryTabs({ category, onChange }) {
+export default function CategoryTabs({ category, onChange }) {
   return (
     <View style={styles.wrapper}>
       <ScrollView
@@ -35,9 +37,8 @@ function CategoryTabs({ category, onChange }) {
           return (
             <TouchableOpacity
               key={item.key}
-              activeOpacity={0.85}
               onPress={() => onChange(item.key)}
-              style={[styles.tab, active && styles.activeTab]}
+              style={styles.tab}
             >
               <Text
                 style={[
@@ -47,6 +48,8 @@ function CategoryTabs({ category, onChange }) {
               >
                 {item.label}
               </Text>
+
+              {active && <View style={styles.underline} />}
             </TouchableOpacity>
           );
         })}
@@ -55,33 +58,34 @@ function CategoryTabs({ category, onChange }) {
   );
 }
 
-export default memo(CategoryTabs);
-
 const styles = StyleSheet.create({
   wrapper: {
-    backgroundColor: DARK,
-    paddingVertical: 12,
+    paddingBottom: 12,
   },
+
   scroll: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
   },
+
   tab: {
-    paddingVertical: 8,
-    paddingHorizontal: 18,
-    borderRadius: 22,
-    backgroundColor: "#2A2A2A",
-    marginRight: 10,
+    marginRight: 24,
   },
-  activeTab: {
-    backgroundColor: GOLD,
-  },
+
   text: {
-    color: MUTED,
-    fontSize: 14,
+    fontSize: 14.5,
+    fontWeight: "500",
+    color: "#8E99B5",
+  },
+
+  activeText: {
+    color: "#FFFFFF",
     fontWeight: "600",
   },
-  activeText: {
-    color: "#000",
-    fontWeight: "700",
+
+  underline: {
+    marginTop: 4,
+    height: 2,
+    backgroundColor: "#FFD54F",
+    borderRadius: 1,
   },
 });
