@@ -1,18 +1,18 @@
+import { AUDIO_API } from "../config/api";
+
 export default async function getAudioUrl(text){
 
 try{
 
 const res = await fetch(
-"https://vnews-backend.onrender.com/v1/audio?text="+encodeURIComponent(text)
+`${AUDIO_API}?text=${encodeURIComponent(text)}`
 );
 
 const data = await res.json();
 
-return data?.audio || null;
+return data.audio;
 
-}catch(e){
-
-console.log("Audio API error",e);
+}catch{
 
 return null;
 

@@ -1,171 +1,108 @@
-import React, { useRef } from "react";
-import {
-View,
-Text,
-Image,
-StyleSheet,
-TouchableOpacity,
-Linking
-} from "react-native";
-
-import { LinearGradient } from "expo-linear-gradient";
+import React, { useState } from "react";
+import { View, Text, Image, StyleSheet, TouchableOpacity, Linking, ActivityIndicator } from "react-native";
 import { Audio } from "expo-av";
-
 import getAudioUrl from "../services/audioApi";
 
 export default function NewsCard({ article, height }) {
 
-if (!article) return null;
+const [loadingAudio,setLoadingAudio] = useState(false);
 
-/******** SAFE DATA ********/
-
-const title = article?.title || "No Title";
-
-const description =
-article?.summary ||
-article?.description ||
-"Summary unavailable.";
+const source =
+typeof article?.source === "string"
+? article.source
+: article?.source?.name || "News";
 
 const image =
 article?.image ||
-"https://picsum.photos/600/400";
+"https://source.unsplash.com/800x600/?news";
 
-const link = article?.url || "";
+/******** PLAY AUDIO ********/
 
-const source =
-article?.source || "VNews";
-
-const time =
-article?.time || "now";
-
-const imageHeight = height * 0.34;
-
-/******** AUDIO PLAYER ********/
-
-const soundRef = useRef(null);
-
-const playAudio = async () => {
+const playAudio = async ()=>{
 
 try{
 
-const text = title + ". " + description;
+setLoadingAudio(true);
+
+const text = `${article.title}. ${article.summary}`;
 
 const url = await getAudioUrl(text);
 
-if(!url) return;
-
-/* stop previous audio */
-
-if(soundRef.current){
-await soundRef.current.stopAsync();
-await soundRef.current.unloadAsync();
+if(!url){
+setLoadingAudio(false);
+return;
 }
 
-/* load new audio */
-
-const { sound } =
-await Audio.Sound.createAsync(
-{ uri:url },
-{ shouldPlay:true }
+const { sound } = await Audio.Sound.createAsync(
+{ uri:url }
 );
 
-soundRef.current = sound;
+await sound.playAsync();
+
+setLoadingAudio(false);
 
 }catch(e){
 
-console.log("Audio error:",e);
+console.log("AUDIO ERROR",e);
+setLoadingAudio(false);
 
 }
 
 };
 
-/******** UI ********/
+/******** OPEN ARTICLE ********/
 
-return(
+const openArticle = ()=>{
 
-<View style={[styles.outer,{height}]}>
+if(article?.url){
+Linking.openURL(article.url);
+}
 
-<View style={[
-styles.card,
-{height:height-24}
-]}>
+};
 
-{/* IMAGE */}
+return (
 
-<View style={{height:imageHeight}}>
+<View style={[styles.card,{height}]}>
 
 <Image
 source={{uri:image}}
 style={styles.image}
-resizeMode="cover"
 />
-
-<LinearGradient
-colors={[
-"transparent",
-"rgba(0,0,0,0.7)"
-]}
-style={styles.gradient}
-/>
-
-<Text
-numberOfLines={3}
-style={styles.title}
->
-
-{title}
-
-</Text>
-
-</View>
-
-{/* CONTENT */}
 
 <View style={styles.content}>
 
-<View>
-
-<Text style={styles.source}>
-{source} • {time}
+<Text style={styles.title}>
+{article?.title}
 </Text>
 
-<Text
-style={styles.summary}
-numberOfLines={10}
->
-
-{description}
-
+<Text style={styles.meta}>
+{source} • {article?.time}
 </Text>
 
-</View>
+<Text style={styles.summary}>
+{article?.summary}
+</Text>
 
-{/* AUDIO BUTTON */}
+<View style={styles.actions}>
 
 <TouchableOpacity
-style={styles.audioBtn}
+style={styles.listenBtn}
 onPress={playAudio}
-activeOpacity={0.8}
 >
 
-<View style={styles.circle}>
-<Text style={styles.playIcon}>▶</Text>
-</View>
-
-<Text style={styles.listenText}>
-Listen
-</Text>
+{loadingAudio
+? <ActivityIndicator color="#000"/>
+: <Text style={styles.listenText}>▶ Listen</Text>
+}
 
 </TouchableOpacity>
 
-{/* LINK */}
-
 <TouchableOpacity
-onPress={()=>link && Linking.openURL(link)}
-activeOpacity={0.8}
+style={styles.moreBtn}
+onPress={openArticle}
 >
 
-<Text style={styles.cta}>
+<Text style={styles.moreText}>
 Tap to know more
 </Text>
 
@@ -181,98 +118,66 @@ Tap to know more
 
 }
 
-/******** STYLES ********/
-
-const styles=StyleSheet.create({
-
-outer:{
-paddingTop:6,
-paddingBottom:6
-},
+const styles = StyleSheet.create({
 
 card:{
-backgroundColor:"#141B2D",
-borderRadius:22,
-overflow:"hidden",
-marginHorizontal:18,
-justifyContent:"space-between"
+backgroundColor:"#111827",
+borderRadius:18,
+margin:14,
+overflow:"hidden"
 },
 
 image:{
 width:"100%",
-height:"100%",
-position:"absolute"
-},
-
-gradient:{
-position:"absolute",
-bottom:0,
-height:"60%",
-width:"100%"
-},
-
-title:{
-position:"absolute",
-bottom:18,
-left:18,
-right:18,
-color:"#FFF",
-fontSize:20,
-fontWeight:"700",
-lineHeight:26,
-textShadowColor:"rgba(0,0,0,0.6)",
-textShadowOffset:{width:0,height:1},
-textShadowRadius:3
+height:210
 },
 
 content:{
-flex:1,
-padding:20,
-justifyContent:"space-between"
+padding:16
 },
 
-source:{
+title:{
+fontSize:18,
+fontWeight:"700",
+color:"#fff",
+marginBottom:6
+},
+
+meta:{
 fontSize:12,
-color:"#9AA6C0",
+color:"#aaa",
 marginBottom:10
 },
 
 summary:{
-fontSize:15.5,
-color:"#D6DCE8",
-lineHeight:24
+fontSize:14,
+color:"#d1d5db",
+lineHeight:20
 },
 
-audioBtn:{
-flexDirection:"row",
-alignItems:"center",
+actions:{
 marginTop:14
 },
 
-circle:{
-width:38,
-height:38,
-borderRadius:20,
+listenBtn:{
 backgroundColor:"#FFD54F",
-justifyContent:"center",
-alignItems:"center",
-marginRight:10
-},
-
-playIcon:{
-fontSize:14,
-fontWeight:"bold"
+paddingVertical:10,
+paddingHorizontal:18,
+borderRadius:22,
+alignSelf:"flex-start"
 },
 
 listenText:{
-color:"#FFD54F",
-fontSize:15,
-fontWeight:"600"
+color:"#000",
+fontWeight:"700"
 },
 
-cta:{
+moreBtn:{
+marginTop:10
+},
+
+moreText:{
 color:"#FFD54F",
-marginTop:14,
 fontWeight:"600"
 }
 
