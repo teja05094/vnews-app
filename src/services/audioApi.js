@@ -1,20 +1,38 @@
-import { AUDIO_API } from "../config/api";
+import { API_BASE_URL } from "../config/api"
 
 export default async function getAudioUrl(text){
 
 try{
 
-const res = await fetch(
-`${AUDIO_API}?text=${encodeURIComponent(text)}`
-);
+const r = await fetch(`${API_BASE_URL}/audio`,{
 
-const data = await res.json();
+method:"POST",
 
-return data.audio;
+headers:{
+"Content-Type":"application/json"
+},
 
-}catch{
+body:JSON.stringify({
+text
+})
 
-return null;
+})
+
+const data = await r.json()
+
+if(data.ok){
+
+return data.audio
+
+}
+
+return null
+
+}catch(e){
+
+console.log("AUDIO API ERROR",e)
+
+return null
 
 }
 

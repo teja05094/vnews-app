@@ -1,5 +1,14 @@
 import React, { useState } from "react";
-import { View, Text, Image, StyleSheet, TouchableOpacity, Linking, ActivityIndicator } from "react-native";
+import {
+View,
+Text,
+Image,
+StyleSheet,
+TouchableOpacity,
+Linking,
+ActivityIndicator
+} from "react-native";
+
 import { Audio } from "expo-av";
 import getAudioUrl from "../services/audioApi";
 
@@ -18,33 +27,31 @@ article?.image ||
 
 /******** PLAY AUDIO ********/
 
-const playAudio = async ()=>{
+const playAudio = async () => {
 
 try{
 
-setLoadingAudio(true);
+setLoadingAudio(true)
 
-const text = `${article.title}. ${article.summary}`;
-
-const url = await getAudioUrl(text);
+const url = await getAudioUrl(article.summary)
 
 if(!url){
-setLoadingAudio(false);
-return;
+setLoadingAudio(false)
+return
 }
 
 const { sound } = await Audio.Sound.createAsync(
-{ uri:url }
-);
+{ uri: url }
+)
 
-await sound.playAsync();
+await sound.playAsync()
 
-setLoadingAudio(false);
+setLoadingAudio(false)
 
 }catch(e){
 
-console.log("AUDIO ERROR",e);
-setLoadingAudio(false);
+console.log("AUDIO PLAY ERROR",e)
+setLoadingAudio(false)
 
 }
 
