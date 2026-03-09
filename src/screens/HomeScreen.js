@@ -1,5 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
-
+import React, { useEffect, useState, useRef } from "react"
 import {
 View,
 Text,
@@ -9,136 +8,115 @@ ActivityIndicator,
 Dimensions,
 StatusBar,
 RefreshControl
-} from "react-native";
+} from "react-native"
 
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context"
+import * as Haptics from "expo-haptics"
 
-import CategoryTabs from "../components/CategoryTabs";
-import NewsCard from "../components/NewsCard";
+import CategoryTabs from "../components/CategoryTabs"
+import NewsCard from "../components/NewsCard"
+import AdBanner from "../components/AdBanner"
 
-/******** API ********/
+const API = "https://vnews-backend.onrender.com/news"
 
-const API = "https://vnews-backend.onrender.com/news";
-
-/******** SCREEN ********/
-
-const SCREEN_HEIGHT = Dimensions.get("window").height;
-
-/******** COMPONENT ********/
+const SCREEN_HEIGHT = Dimensions.get("window").height
 
 export default function HomeScreen(){
 
-const [category,setCategory] = useState("india");
-const [articles,setArticles] = useState([]);
-const [loading,setLoading] = useState(true);
-const [refreshing,setRefreshing] = useState(false);
-const [headerHeight,setHeaderHeight] = useState(0);
+const [category,setCategory] = useState("india")
+const [articles,setArticles] = useState([])
+const [loading,setLoading] = useState(true)
+const [refreshing,setRefreshing] = useState(false)
+const [headerHeight,setHeaderHeight] = useState(0)
 
-const flatRef = useRef(null);
-const requestRef = useRef(0);
+const flatRef = useRef(null)
+const currentIndex = useRef(0)
 
-/******** CARD HEIGHT ********/
+const CARD_HEIGHT = SCREEN_HEIGHT - headerHeight - 80
 
-const CARD_HEIGHT = SCREEN_HEIGHT - headerHeight - 70;
 
-/******** FETCH NEWS ********/
+/* FETCH NEWS */
 
-const fetchNews = async(cat)=>{
-
-const requestId = ++requestRef.current;
+const fetchNews = async (cat) => {
 
 try{
 
-console.log("Fetching:",cat);
+console.log("Fetching:",cat)
 
-const res = await fetch(`${API}/${cat}`);
+const res = await fetch(`${API}/${cat}`)
 
-const data = await res.json();
-
-if(requestId !== requestRef.current) return;
-
-let list = [];
-
-if(Array.isArray(data)){
-list = data;
-}
-else if(data?.articles){
-list = data.articles;
+if(!res.ok){
+console.log("API ERROR:",res.status)
+setArticles([])
+return
 }
 
-/******** SANITIZE ********/
+const json = await res.json()
 
-list = list.map(a=>({
+let list = []
 
-id: a?.id || a?.url || Math.random().toString(),
+if(json?.articles){
 
-title: a?.title || "Latest News",
+if(Array.isArray(json.articles)){
+list = json.articles
+}else{
+list = Object.values(json.articles)
+}
 
-summary:
-a?.summary ||
-a?.description ||
-"Latest developments are expected as authorities continue monitoring the situation and more updates may emerge soon.",
+}
 
-image:
-a?.image ||
-"https://source.unsplash.com/800x600/?news",
+console.log("DATA:", list.length)
 
-url: a?.url || "",
+/* INSERT ADS */
 
-source:
-typeof a?.source === "string"
-? a.source
-: a?.source?.name || "News",
+const withAds = []
 
-time: a?.time || "now"
+list.forEach((item,index)=>{
 
-}));
+withAds.push(item)
 
-console.log("DATA:",list.length);
+if((index+1)%4===0){
+withAds.push({
+id:`ad-${index}`,
+type:"ad"
+})
+}
 
-setArticles(list);
+})
 
-setTimeout(()=>{
-flatRef.current?.scrollToOffset({
-offset:0,
-animated:false
-});
-},50);
+setArticles(withAds)
 
 }catch(e){
 
-console.log("NEWS FETCH ERROR:",e);
-
-setArticles([]);
+console.log("NEWS FETCH ERROR",e)
+setArticles([])
 
 }
 
-setLoading(false);
-setRefreshing(false);
+setLoading(false)
+setRefreshing(false)
 
-};
+}
 
-/******** CATEGORY CHANGE ********/
+/* CATEGORY CHANGE */
 
 useEffect(()=>{
 
-setLoading(true);
+setLoading(true)
+fetchNews(category)
 
-fetchNews(category);
+},[category])
 
-},[category]);
 
-/******** REFRESH ********/
+/* REFRESH */
 
 const onRefresh = ()=>{
+setRefreshing(true)
+fetchNews(category)
+}
 
-setRefreshing(true);
 
-fetchNews(category);
-
-};
-
-/******** LOADING ********/
+/* LOADING */
 
 if(loading){
 
@@ -146,55 +124,35 @@ return(
 
 <SafeAreaView style={styles.center}>
 
-<ActivityIndicator
-size="large"
-color="#FFD54F"
-/>
+<ActivityIndicator size="large" color="#FFD54F"/>
 
-<Text style={{color:"white",marginTop:10}}>
+<Text style={styles.loadingText}>
 Loading news...
 </Text>
 
 </SafeAreaView>
 
-);
+)
 
 }
 
-/******** EMPTY STATE ********/
 
-if(!articles.length){
+/* RENDER ITEM */
+
+const renderItem = ({item})=>{
+
+if(item?.type==="ad"){
+return <AdBanner/>
+}
 
 return(
-
-<SafeAreaView style={styles.center}>
-
-<Text style={{color:"#FFD54F",fontSize:18}}>
-No news available
-</Text>
-
-<Text style={{color:"#888",marginTop:8}}>
-Pull to refresh
-</Text>
-
-</SafeAreaView>
-
-);
+<NewsCard article={item} height={CARD_HEIGHT}/>
+)
 
 }
 
-/******** RENDER ITEM ********/
 
-const renderItem = ({item}) => (
-
-<NewsCard
-article={item}
-height={CARD_HEIGHT}
-/>
-
-);
-
-/******** UI ********/
+/* UI */
 
 return(
 
@@ -218,6 +176,7 @@ onChange={setCategory}
 
 </View>
 
+
 <FlatList
 
 ref={flatRef}
@@ -226,13 +185,36 @@ data={articles}
 
 renderItem={renderItem}
 
-pagingEnabled
-
-showsVerticalScrollIndicator={false}
-
 keyExtractor={(item,index)=>
 item?.id ? String(item.id) : String(index)
 }
+
+pagingEnabled
+snapToInterval={CARD_HEIGHT}
+snapToAlignment="start"
+decelerationRate="fast"
+
+/* HAPTIC FEEDBACK */
+
+onMomentumScrollEnd={(event)=>{
+
+const index = Math.round(
+event.nativeEvent.contentOffset.y / CARD_HEIGHT
+)
+
+if(index!==currentIndex.current){
+
+currentIndex.current=index
+
+Haptics.impactAsync(
+Haptics.ImpactFeedbackStyle.Light
+)
+
+}
+
+}}
+
+showsVerticalScrollIndicator={false}
 
 refreshControl={
 <RefreshControl
@@ -241,12 +223,6 @@ onRefresh={onRefresh}
 tintColor="#FFD54F"
 />
 }
-
-removeClippedSubviews
-windowSize={5}
-initialNumToRender={5}
-maxToRenderPerBatch={5}
-updateCellsBatchingPeriod={50}
 
 getItemLayout={(data,index)=>({
 length:CARD_HEIGHT,
@@ -258,11 +234,9 @@ index
 
 </SafeAreaView>
 
-);
+)
 
 }
-
-/******** STYLES ********/
 
 const styles = StyleSheet.create({
 
@@ -278,6 +252,11 @@ alignItems:"center",
 backgroundColor:"#0B0F1A"
 },
 
+loadingText:{
+color:"white",
+marginTop:10
+},
+
 header:{
 paddingTop:12,
 paddingBottom:6
@@ -291,4 +270,4 @@ marginHorizontal:20,
 marginBottom:8
 }
 
-});
+})

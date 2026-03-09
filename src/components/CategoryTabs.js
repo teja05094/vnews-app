@@ -9,17 +9,11 @@ import {
 
 const CATEGORIES = [
   { key: "india", label: "India" },
-
   { key: "inspire-india", label: "Inspire India" },
-
   { key: "business", label: "Business" },
-
   { key: "technology", label: "Technology" },
-
   { key: "world", label: "World" },
-
   { key: "sports", label: "Sports" },
-
   { key: "entertainment", label: "Entertainment" },
 ];
 

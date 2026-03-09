@@ -1,48 +1,53 @@
-import React, { useState } from "react";
+import React, { useState } from "react"
 import {
 View,
 Text,
 Image,
 StyleSheet,
 TouchableOpacity,
-Linking,
-ActivityIndicator
-} from "react-native";
+ActivityIndicator,
+Linking
+} from "react-native"
 
-import { Audio } from "expo-av";
-import getAudioUrl from "../services/audioApi";
+import { LinearGradient } from "expo-linear-gradient"
+import * as Audio from "expo-av"
 
-export default function NewsCard({ article, height }) {
+import getAudioUrl from "../services/audioApi"
 
-const [loadingAudio,setLoadingAudio] = useState(false);
+function NewsCard({ article, height }){
 
-const source =
-typeof article?.source === "string"
-? article.source
-: article?.source?.name || "News";
+if(!article) return null
+
+const [loadingAudio,setLoadingAudio]=useState(false)
 
 const image =
 article?.image ||
-"https://source.unsplash.com/800x600/?news";
+"https://images.unsplash.com/photo-1504711434969-e33886168f5c"
 
-/******** PLAY AUDIO ********/
+const source =
+typeof article?.source==="string"
+?article.source
+:article?.source?.name||"News"
 
-const playAudio = async () => {
+
+const playAudio = async()=>{
 
 try{
 
 setLoadingAudio(true)
 
-const url = await getAudioUrl(article.summary)
+const url = await getAudioUrl(
+article.audioText||article.summary
+)
 
 if(!url){
 setLoadingAudio(false)
 return
 }
 
-const { sound } = await Audio.Sound.createAsync(
-{ uri: url }
-)
+const { sound } = await Audio.Audio.Sound.createAsync({
+uri:url
+})
 
 await sound.playAsync()
 
@@ -50,43 +55,52 @@ setLoadingAudio(false)
 
 }catch(e){
 
-console.log("AUDIO PLAY ERROR",e)
+console.log("AUDIO ERROR",e)
 setLoadingAudio(false)
 
 }
 
-};
-
-/******** OPEN ARTICLE ********/
-
-const openArticle = ()=>{
-
-if(article?.url){
-Linking.openURL(article.url);
 }
 
-};
 
-return (
+const openArticle = ()=>{
+if(article?.url){
+Linking.openURL(article.url)
+}
+}
+
+
+return(
 
 <View style={[styles.card,{height}]}>
+
+<View style={styles.imageWrapper}>
 
 <Image
 source={{uri:image}}
 style={styles.image}
 />
 
-<View style={styles.content}>
+<LinearGradient
+colors={["transparent","rgba(0,0,0,0.9)"]}
+style={styles.gradient}
+>
 
 <Text style={styles.title}>
 {article?.title}
 </Text>
 
+</LinearGradient>
+
+</View>
+
+<View style={styles.content}>
+
 <Text style={styles.meta}>
 {source} • {article?.time}
 </Text>
 
-<Text style={styles.summary}>
+<Text numberOfLines={4} style={styles.summary}>
 {article?.summary}
 </Text>
 
@@ -104,15 +118,10 @@ onPress={playAudio}
 
 </TouchableOpacity>
 
-<TouchableOpacity
-style={styles.moreBtn}
-onPress={openArticle}
->
-
+<TouchableOpacity onPress={openArticle}>
 <Text style={styles.moreText}>
 Tap to know more
 </Text>
-
 </TouchableOpacity>
 
 </View>
@@ -121,9 +130,11 @@ Tap to know more
 
 </View>
 
-);
+)
 
 }
+
+export default NewsCard
 
 const styles = StyleSheet.create({
 
@@ -134,31 +145,42 @@ margin:14,
 overflow:"hidden"
 },
 
+imageWrapper:{
+position:"relative"
+},
+
 image:{
 width:"100%",
-height:210
+height:240
+},
+
+gradient:{
+position:"absolute",
+bottom:0,
+left:0,
+right:0,
+padding:16
+},
+
+title:{
+color:"#fff",
+fontSize:18,
+fontWeight:"700"
 },
 
 content:{
 padding:16
 },
 
-title:{
-fontSize:18,
-fontWeight:"700",
-color:"#fff",
-marginBottom:6
-},
-
 meta:{
 fontSize:12,
-color:"#aaa",
-marginBottom:10
+color:"#9CA3AF",
+marginBottom:8
 },
 
 summary:{
 fontSize:14,
-color:"#d1d5db",
+color:"#E5E7EB",
 lineHeight:20
 },
 
@@ -179,13 +201,10 @@ color:"#000",
 fontWeight:"700"
 },
 
-moreBtn:{
-marginTop:10
-},
-
 moreText:{
+marginTop:10,
 color:"#FFD54F",
 fontWeight:"600"
 }
 
-});
+})
