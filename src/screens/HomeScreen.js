@@ -10,96 +10,92 @@ StatusBar,
 RefreshControl
 } from "react-native"
 
-import { SafeAreaView } from "react-native-safe-area-context"
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import * as Haptics from "expo-haptics"
 
 import CategoryTabs from "../components/CategoryTabs"
 import NewsCard from "../components/NewsCard"
 import AdBanner from "../components/AdBanner"
 
-const API = "https://vnews-backend.onrender.com/news"
+const API="https://vnews-backend.onrender.com/news"
 
-const SCREEN_HEIGHT = Dimensions.get("window").height
+const { height:SCREEN_HEIGHT } = Dimensions.get("window")
 
 export default function HomeScreen(){
 
-const [category,setCategory] = useState("india")
-const [articles,setArticles] = useState([])
-const [loading,setLoading] = useState(true)
-const [refreshing,setRefreshing] = useState(false)
-const [headerHeight,setHeaderHeight] = useState(0)
+const insets = useSafeAreaInsets()
+
+const [category,setCategory]=useState("india")
+const [articles,setArticles]=useState([])
+const [loading,setLoading]=useState(true)
+const [refreshing,setRefreshing]=useState(false)
+const [headerHeight,setHeaderHeight]=useState(0)
 
 const flatRef = useRef(null)
 const currentIndex = useRef(0)
 
-const CARD_HEIGHT = SCREEN_HEIGHT - headerHeight - 80
+const CARD_HEIGHT =
+SCREEN_HEIGHT -
+headerHeight -
+insets.bottom
 
 
-const fetchNews = async (cat) => {
+/* FETCH NEWS */
+
+const fetchNews = async(cat)=>{
 
 try{
 
-console.log("Fetching:",cat)
-
 const res = await fetch(`${API}/${cat}`)
-
-if(!res.ok){
-console.log("API ERROR:",res.status)
-setArticles([])
-setLoading(false)
-return
-}
-
 const json = await res.json()
 
-console.log("API RESPONSE:",json)
+let list=[]
 
-/* PROPER PARSER */
-
-let list = []
-
-if(json && Array.isArray(json.articles)){
-list = json.articles
-}
-else if(Array.isArray(json)){
-list = json
-}
-else{
-console.log("INVALID API FORMAT")
-list = []
+if(json?.ok && Array.isArray(json.articles)){
+list=json.articles
 }
 
-/* CLEAN DATA */
+/* remove invalid news */
 
-list = list.filter(item =>
-item &&
-item.title &&
-item.summary
+list=list.filter(a =>
+a &&
+a.title &&
+a.summary &&
+a.image &&
+a.url
 )
 
-console.log("DATA COUNT:",list.length)
+/* SORT FRESH NEWS */
 
-if(list.length === 0){
+const parseTime = (time)=>{
 
-setArticles([])
-setLoading(false)
-setRefreshing(false)
+if(!time) return 9999
 
-return
+if(time.includes("min")){
+return parseInt(time)/60
 }
+
+if(time.includes("hour")){
+return parseInt(time)
+}
+
+return 9999
+}
+
+list.sort((a,b)=> parseTime(a.time) - parseTime(b.time))
 
 
 /* INSERT ADS */
 
-const withAds = []
+const feed=[]
 
 list.forEach((item,index)=>{
 
-withAds.push(item)
+feed.push(item)
 
-if((index+1)%4===0){
+if((index+1)%5===0){
 
-withAds.push({
+feed.push({
 id:`ad-${index}`,
 type:"ad"
 })
@@ -108,11 +104,11 @@ type:"ad"
 
 })
 
-setArticles(withAds)
+setArticles(feed)
 
 }catch(e){
 
-console.log("NEWS FETCH ERROR:",e)
+console.log("NEWS ERROR",e)
 setArticles([])
 
 }
@@ -122,6 +118,8 @@ setRefreshing(false)
 
 }
 
+
+/* CATEGORY CHANGE */
 
 useEffect(()=>{
 
@@ -131,11 +129,15 @@ fetchNews(category)
 },[category])
 
 
-const onRefresh = ()=>{
+/* REFRESH */
+
+const onRefresh=()=>{
 setRefreshing(true)
 fetchNews(category)
 }
 
+
+/* LOADING */
 
 if(loading){
 
@@ -156,18 +158,27 @@ Loading news...
 }
 
 
-const renderItem = ({item})=>{
+/* RENDER ITEM */
 
-if(item?.type==="ad"){
+const renderItem=({item})=>{
+
+if(!item) return null
+
+if(item.type==="ad"){
 return <AdBanner/>
 }
 
 return(
-<NewsCard article={item} height={CARD_HEIGHT}/>
+<NewsCard
+article={item}
+height={CARD_HEIGHT}
+/>
 )
 
 }
 
+
+/* UI */
 
 return(
 
@@ -180,9 +191,7 @@ onLayout={(e)=>setHeaderHeight(e.nativeEvent.layout.height)}
 style={styles.header}
 >
 
-<Text style={styles.logo}>
-VNews
-</Text>
+<Text style={styles.logo}>VNews</Text>
 
 <CategoryTabs
 category={category}
@@ -191,12 +200,9 @@ onChange={setCategory}
 
 </View>
 
-
 <FlatList
 ref={flatRef}
-
 data={articles}
-
 renderItem={renderItem}
 
 keyExtractor={(item,index)=>
@@ -204,20 +210,21 @@ item?.id ? String(item.id) : String(index)
 }
 
 pagingEnabled
-
 snapToInterval={CARD_HEIGHT}
-
 snapToAlignment="start"
-
 decelerationRate="fast"
 
+showsVerticalScrollIndicator={false}
+
 initialNumToRender={5}
+windowSize={5}
+maxToRenderPerBatch={5}
+removeClippedSubviews
 
 onMomentumScrollEnd={(event)=>{
 
-const offsetY = event?.nativeEvent?.contentOffset?.y || 0
-
-const index = Math.round(offsetY / CARD_HEIGHT)
+const offsetY = event.nativeEvent.contentOffset.y
+const index = Math.round(offsetY/CARD_HEIGHT)
 
 if(index!==currentIndex.current){
 
@@ -230,8 +237,6 @@ Haptics.ImpactFeedbackStyle.Light
 }
 
 }}
-
-showsVerticalScrollIndicator={false}
 
 refreshControl={
 <RefreshControl
@@ -255,7 +260,7 @@ index
 
 }
 
-const styles = StyleSheet.create({
+const styles=StyleSheet.create({
 
 container:{
 flex:1,

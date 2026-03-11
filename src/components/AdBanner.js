@@ -10,7 +10,7 @@ export default function AdBanner(){
 
 return(
 
-<View style={styles.adContainer}>
+<View style={styles.container}>
 
 <BannerAd
 unitId={TestIds.BANNER}
@@ -25,7 +25,7 @@ size={BannerAdSize.ADAPTIVE_BANNER}
 
 const styles = StyleSheet.create({
 
-adContainer:{
+container:{
 alignItems:"center",
 justifyContent:"center",
 marginVertical:10

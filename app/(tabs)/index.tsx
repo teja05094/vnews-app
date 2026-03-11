@@ -7,210 +7,198 @@ import {
   ActivityIndicator,
   StatusBar,
   RefreshControl,
-  Dimensions,
-  SafeAreaView,
+  Dimensions
 } from "react-native";
 
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import CategoryTabs from "../../src/components/CategoryTabs";
 import NewsCard from "../../src/components/NewsCard";
 
-/******** API ********/
-
 const API = "https://vnews-backend.onrender.com/news";
-
-/******** SCREEN ********/
-
 const SCREEN_HEIGHT = Dimensions.get("window").height;
 
-export default function HomeScreen() {
+export default function HomeScreen(){
 
-  const [category,setCategory] = useState("india");
-  const [articles,setArticles] = useState([]);
-  const [loading,setLoading] = useState(true);
-  const [refreshing,setRefreshing] = useState(false);
-  const [headerHeight,setHeaderHeight] = useState(0);
+const [category,setCategory] = useState("india");
+const [articles,setArticles] = useState([]);
+const [loading,setLoading] = useState(true);
+const [refreshing,setRefreshing] = useState(false);
+const [headerHeight,setHeaderHeight] = useState(0);
 
-  const flatRef = useRef(null);
+const flatRef = useRef(null);
 
-  const tabBarHeight = useBottomTabBarHeight();
-  const insets = useSafeAreaInsets();
+const tabBarHeight = useBottomTabBarHeight();
+const insets = useSafeAreaInsets();
 
-  const availableHeight =
-    SCREEN_HEIGHT -
-    headerHeight -
-    tabBarHeight -
-    insets.bottom;
+const availableHeight =
+SCREEN_HEIGHT - headerHeight - tabBarHeight - insets.bottom;
 
-  /******** FETCH ********/
 
-  const fetchNews = async(cat)=>{
+/******** FETCH NEWS ********/
 
-    try{
+const fetchNews = async(cat)=>{
 
-      console.log("Fetching:",cat);
+try{
 
-      const res =
-      await fetch(`${API}/${cat}`);
+console.log("Fetching:",cat);
 
-      const json =
-      await res.json();
+const res = await fetch(`${API}/${cat}`);
+const json = await res.json();
 
-      console.log("DATA:",json.length);
+let list = [];
 
-      /** CRITICAL FIX **/
+if(json?.ok && Array.isArray(json.articles)){
+list = json.articles;
+}
 
-      if(Array.isArray(json)){
+/* remove ads + empty items */
 
-        setArticles(json);
+list = list.filter(a => a && a.type !== "ad");
 
-      }else{
+/* sort newest first */
 
-        setArticles([]);
+list.sort((a,b)=>
+new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0)
+);
 
-      }
+/* keep max 20 */
 
-    }catch(e){
+list = list.slice(0,20);
 
-      console.log("ERROR:",e);
+setArticles(list);
 
-      setArticles([]);
+}catch(e){
 
-    }
+console.log("FETCH ERROR",e);
+setArticles([]);
 
-    setLoading(false);
-    setRefreshing(false);
+}
 
-  };
+setLoading(false);
+setRefreshing(false);
 
+};
 
-  /******** REFRESH ********/
 
-  const onRefresh =
-  useCallback(()=>{
+/******** REFRESH ********/
 
-    setRefreshing(true);
+const onRefresh = useCallback(()=>{
 
-    fetchNews(category);
+setRefreshing(true);
+fetchNews(category);
 
-  },[category]);
+},[category]);
 
 
-  /******** CATEGORY CHANGE ********/
+/******** CATEGORY CHANGE ********/
 
-  useEffect(()=>{
+useEffect(()=>{
 
-    setLoading(true);
+setLoading(true);
+fetchNews(category);
 
-    fetchNews(category);
+flatRef.current?.scrollToOffset({
+offset:0,
+animated:false
+});
 
-    flatRef.current?.
-    scrollToOffset({
-      offset:0,
-      animated:false
-    });
+},[category]);
 
-  },[category]);
 
+/******** LOADING ********/
 
-  /******** LOADING ********/
+if(loading){
 
-  if(loading){
+return(
 
-    return(
+<SafeAreaView style={styles.loader}>
 
-      <SafeAreaView style={styles.loader}>
+<ActivityIndicator size="large" color="#FFD54F"/>
+<StatusBar barStyle="light-content"/>
 
-        <StatusBar barStyle="light-content"/>
+</SafeAreaView>
 
-        <ActivityIndicator
-        size="large"
-        color="#FFD54F"
-        />
-
-      </SafeAreaView>
-
-    );
-
-  }
-
-
-  /******** UI ********/
-
-  return(
-
-    <SafeAreaView style={styles.container}>
-
-      <StatusBar barStyle="light-content"/>
-
-      <View
-      onLayout={(e)=>
-      setHeaderHeight(
-      e.nativeEvent.layout.height
-      )}
-      >
-
-        <Text style={styles.logo}>
-        VNews
-        </Text>
-
-        <CategoryTabs
-        category={category}
-        onChange={setCategory}
-        />
-
-      </View>
-
-
-      <FlatList
-
-      ref={flatRef}
-
-      data={articles}
-
-      keyExtractor={(item,index)=>
-      index.toString()
-      }
-
-      pagingEnabled
-
-      snapToInterval={availableHeight}
-
-      decelerationRate="fast"
-
-      showsVerticalScrollIndicator={false}
-
-      refreshControl={
-
-        <RefreshControl
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        tintColor="#FFD54F"
-        />
-
-      }
-
-      renderItem={({item})=>(
-
-        <NewsCard
-        article={item}
-        height={availableHeight}
-        />
-
-      )}
-
-      />
-
-    </SafeAreaView>
-
-  );
+);
 
 }
 
 
-/******** STYLES ********/
+/******** RENDER ********/
+
+const renderItem = ({item})=>{
+
+if(!item) return null;
+
+return(
+<NewsCard
+article={item}
+height={availableHeight}
+/>
+);
+
+};
+
+
+return(
+
+<SafeAreaView style={styles.container}>
+
+<StatusBar barStyle="light-content"/>
+
+<View
+onLayout={(e)=>
+setHeaderHeight(e.nativeEvent.layout.height)
+}
+>
+
+<Text style={styles.logo}>VNews</Text>
+
+<CategoryTabs
+category={category}
+onChange={setCategory}
+/>
+
+</View>
+
+
+<FlatList
+ref={flatRef}
+data={articles}
+renderItem={renderItem}
+
+keyExtractor={(item,index)=>
+item?.id ? String(item.id) : String(index)
+}
+
+pagingEnabled
+snapToInterval={availableHeight}
+decelerationRate="fast"
+
+initialNumToRender={5}
+maxToRenderPerBatch={5}
+windowSize={5}
+removeClippedSubviews
+
+showsVerticalScrollIndicator={false}
+
+refreshControl={
+<RefreshControl
+refreshing={refreshing}
+onRefresh={onRefresh}
+tintColor="#FFD54F"
+/>
+}
+/>
+
+</SafeAreaView>
+
+);
+
+}
+
 
 const styles = StyleSheet.create({
 
