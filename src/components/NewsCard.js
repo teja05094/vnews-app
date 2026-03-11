@@ -10,7 +10,7 @@ Linking
 } from "react-native"
 
 import { LinearGradient } from "expo-linear-gradient"
-import * as Audio from "expo-av"
+import { Audio } from "expo-av"
 
 import getAudioUrl from "../services/audioApi"
 
@@ -45,7 +45,7 @@ setLoadingAudio(false)
 return
 }
 
-const { sound } = await Audio.Audio.Sound.createAsync({
+const { sound } = await Audio.Sound.createAsync({
 uri:url
 })
 
@@ -135,76 +135,3 @@ Tap to know more
 }
 
 export default NewsCard
-
-const styles = StyleSheet.create({
-
-card:{
-backgroundColor:"#111827",
-borderRadius:18,
-margin:14,
-overflow:"hidden"
-},
-
-imageWrapper:{
-position:"relative"
-},
-
-image:{
-width:"100%",
-height:240
-},
-
-gradient:{
-position:"absolute",
-bottom:0,
-left:0,
-right:0,
-padding:16
-},
-
-title:{
-color:"#fff",
-fontSize:18,
-fontWeight:"700"
-},
-
-content:{
-padding:16
-},
-
-meta:{
-fontSize:12,
-color:"#9CA3AF",
-marginBottom:8
-},
-
-summary:{
-fontSize:14,
-color:"#E5E7EB",
-lineHeight:20
-},
-
-actions:{
-marginTop:14
-},
-
-listenBtn:{
-backgroundColor:"#FFD54F",
-paddingVertical:10,
-paddingHorizontal:18,
-borderRadius:22,
-alignSelf:"flex-start"
-},
-
-listenText:{
-color:"#000",
-fontWeight:"700"
-},
-
-moreText:{
-marginTop:10,
-color:"#FFD54F",
-fontWeight:"600"
-}
-
-})

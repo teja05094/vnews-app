@@ -35,8 +35,6 @@ const currentIndex = useRef(0)
 const CARD_HEIGHT = SCREEN_HEIGHT - headerHeight - 80
 
 
-/* FETCH NEWS */
-
 const fetchNews = async (cat) => {
 
 try{
@@ -48,24 +46,48 @@ const res = await fetch(`${API}/${cat}`)
 if(!res.ok){
 console.log("API ERROR:",res.status)
 setArticles([])
+setLoading(false)
 return
 }
 
 const json = await res.json()
 
+console.log("API RESPONSE:",json)
+
+/* PROPER PARSER */
+
 let list = []
 
-if(json?.articles){
-
-if(Array.isArray(json.articles)){
+if(json && Array.isArray(json.articles)){
 list = json.articles
-}else{
-list = Object.values(json.articles)
+}
+else if(Array.isArray(json)){
+list = json
+}
+else{
+console.log("INVALID API FORMAT")
+list = []
 }
 
+/* CLEAN DATA */
+
+list = list.filter(item =>
+item &&
+item.title &&
+item.summary
+)
+
+console.log("DATA COUNT:",list.length)
+
+if(list.length === 0){
+
+setArticles([])
+setLoading(false)
+setRefreshing(false)
+
+return
 }
 
-console.log("DATA:", list.length)
 
 /* INSERT ADS */
 
@@ -76,10 +98,12 @@ list.forEach((item,index)=>{
 withAds.push(item)
 
 if((index+1)%4===0){
+
 withAds.push({
 id:`ad-${index}`,
 type:"ad"
 })
+
 }
 
 })
@@ -88,7 +112,7 @@ setArticles(withAds)
 
 }catch(e){
 
-console.log("NEWS FETCH ERROR",e)
+console.log("NEWS FETCH ERROR:",e)
 setArticles([])
 
 }
@@ -98,7 +122,6 @@ setRefreshing(false)
 
 }
 
-/* CATEGORY CHANGE */
 
 useEffect(()=>{
 
@@ -108,15 +131,11 @@ fetchNews(category)
 },[category])
 
 
-/* REFRESH */
-
 const onRefresh = ()=>{
 setRefreshing(true)
 fetchNews(category)
 }
 
-
-/* LOADING */
 
 if(loading){
 
@@ -137,8 +156,6 @@ Loading news...
 }
 
 
-/* RENDER ITEM */
-
 const renderItem = ({item})=>{
 
 if(item?.type==="ad"){
@@ -151,8 +168,6 @@ return(
 
 }
 
-
-/* UI */
 
 return(
 
@@ -178,7 +193,6 @@ onChange={setCategory}
 
 
 <FlatList
-
 ref={flatRef}
 
 data={articles}
@@ -190,17 +204,20 @@ item?.id ? String(item.id) : String(index)
 }
 
 pagingEnabled
+
 snapToInterval={CARD_HEIGHT}
+
 snapToAlignment="start"
+
 decelerationRate="fast"
 
-/* HAPTIC FEEDBACK */
+initialNumToRender={5}
 
 onMomentumScrollEnd={(event)=>{
 
-const index = Math.round(
-event.nativeEvent.contentOffset.y / CARD_HEIGHT
-)
+const offsetY = event?.nativeEvent?.contentOffset?.y || 0
+
+const index = Math.round(offsetY / CARD_HEIGHT)
 
 if(index!==currentIndex.current){
 
