@@ -40,11 +40,15 @@ headerHeight -
 insets.bottom
 
 
-/* FETCH NEWS */
+/* =========================
+FETCH NEWS
+========================= */
 
 const fetchNews = async(cat)=>{
 
 try{
+
+console.log("Fetching:",cat)
 
 const res = await fetch(`${API}/${cat}`)
 const json = await res.json()
@@ -65,7 +69,7 @@ a.image &&
 a.url
 )
 
-/* SORT FRESH NEWS */
+/* SORT BY FRESH TIME */
 
 const parseTime = (time)=>{
 
@@ -83,7 +87,6 @@ return 9999
 }
 
 list.sort((a,b)=> parseTime(a.time) - parseTime(b.time))
-
 
 /* INSERT ADS */
 
@@ -119,25 +122,42 @@ setRefreshing(false)
 }
 
 
-/* CATEGORY CHANGE */
+/* =========================
+CATEGORY CHANGE
+========================= */
 
 useEffect(()=>{
 
+setArticles([])      // clear previous news
 setLoading(true)
+
+flatRef.current?.scrollToOffset({
+offset:0,
+animated:false
+})
+
 fetchNews(category)
 
 },[category])
 
 
-/* REFRESH */
+/* =========================
+PULL REFRESH
+========================= */
 
 const onRefresh=()=>{
+
+setArticles([])
 setRefreshing(true)
+
 fetchNews(category)
+
 }
 
 
-/* LOADING */
+/* =========================
+LOADING SCREEN
+========================= */
 
 if(loading){
 
@@ -158,7 +178,9 @@ Loading news...
 }
 
 
-/* RENDER ITEM */
+/* =========================
+RENDER ITEM
+========================= */
 
 const renderItem=({item})=>{
 
@@ -178,7 +200,9 @@ height={CARD_HEIGHT}
 }
 
 
-/* UI */
+/* =========================
+UI
+========================= */
 
 return(
 
@@ -202,7 +226,10 @@ onChange={setCategory}
 
 <FlatList
 ref={flatRef}
+
 data={articles}
+extraData={articles}
+
 renderItem={renderItem}
 
 keyExtractor={(item,index)=>
@@ -259,6 +286,11 @@ index
 )
 
 }
+
+
+/* =========================
+STYLES
+========================= */
 
 const styles=StyleSheet.create({
 
