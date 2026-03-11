@@ -17,22 +17,25 @@ import CategoryTabs from "../components/CategoryTabs"
 import NewsCard from "../components/NewsCard"
 import AdBanner from "../components/AdBanner"
 
-const API="https://vnews-backend.onrender.com/news"
+const API = "https://vnews-backend.onrender.com/news"
 
-const { height:SCREEN_HEIGHT } = Dimensions.get("window")
+const { height: SCREEN_HEIGHT } = Dimensions.get("window")
 
 export default function HomeScreen(){
 
 const insets = useSafeAreaInsets()
 
-const [category,setCategory]=useState("india")
-const [articles,setArticles]=useState([])
-const [loading,setLoading]=useState(true)
-const [refreshing,setRefreshing]=useState(false)
-const [headerHeight,setHeaderHeight]=useState(0)
+const [category,setCategory] = useState("india")
+const [articles,setArticles] = useState([])
+const [loading,setLoading] = useState(true)
+const [refreshing,setRefreshing] = useState(false)
+const [headerHeight,setHeaderHeight] = useState(0)
 
 const flatRef = useRef(null)
 const currentIndex = useRef(0)
+const fetching = useRef(false)
+
+/* exact card height for 1 swipe per screen */
 
 const CARD_HEIGHT =
 SCREEN_HEIGHT -
@@ -46,6 +49,9 @@ FETCH NEWS
 
 const fetchNews = async(cat)=>{
 
+if(fetching.current) return
+fetching.current = true
+
 try{
 
 console.log("Fetching:",cat)
@@ -53,15 +59,15 @@ console.log("Fetching:",cat)
 const res = await fetch(`${API}/${cat}`)
 const json = await res.json()
 
-let list=[]
+let list = []
 
 if(json?.ok && Array.isArray(json.articles)){
-list=json.articles
+list = json.articles
 }
 
 /* remove invalid news */
 
-list=list.filter(a =>
+list = list.filter(a =>
 a &&
 a.title &&
 a.summary &&
@@ -69,28 +75,12 @@ a.image &&
 a.url
 )
 
-/* SORT BY FRESH TIME */
+/* DO NOT SORT — backend already sorted */
 
-const parseTime = (time)=>{
-
-if(!time) return 9999
-
-if(time.includes("min")){
-return parseInt(time)/60
-}
-
-if(time.includes("hour")){
-return parseInt(time)
-}
-
-return 9999
-}
-
-list.sort((a,b)=> parseTime(a.time) - parseTime(b.time))
 
 /* INSERT ADS */
 
-const feed=[]
+const feed = []
 
 list.forEach((item,index)=>{
 
@@ -107,17 +97,19 @@ type:"ad"
 
 })
 
+if(feed.length>0){
 setArticles(feed)
+}
 
 }catch(e){
 
 console.log("NEWS ERROR",e)
-setArticles([])
 
 }
 
 setLoading(false)
 setRefreshing(false)
+fetching.current = false
 
 }
 
@@ -128,7 +120,6 @@ CATEGORY CHANGE
 
 useEffect(()=>{
 
-setArticles([])      // clear previous news
 setLoading(true)
 
 flatRef.current?.scrollToOffset({
@@ -145,11 +136,9 @@ fetchNews(category)
 PULL REFRESH
 ========================= */
 
-const onRefresh=()=>{
+const onRefresh = ()=>{
 
-setArticles([])
 setRefreshing(true)
-
 fetchNews(category)
 
 }
@@ -182,7 +171,7 @@ Loading news...
 RENDER ITEM
 ========================= */
 
-const renderItem=({item})=>{
+const renderItem = ({item})=>{
 
 if(!item) return null
 
@@ -228,7 +217,6 @@ onChange={setCategory}
 ref={flatRef}
 
 data={articles}
-extraData={articles}
 
 renderItem={renderItem}
 
@@ -236,26 +224,38 @@ keyExtractor={(item,index)=>
 item?.id ? String(item.id) : String(index)
 }
 
+/* ===== INSHORTS STYLE SWIPE ===== */
+
 pagingEnabled
 snapToInterval={CARD_HEIGHT}
 snapToAlignment="start"
 decelerationRate="fast"
+disableIntervalMomentum
 
-showsVerticalScrollIndicator={false}
+scrollEventThrottle={16}
+
+/* ===== PERFORMANCE ===== */
 
 initialNumToRender={5}
 windowSize={5}
 maxToRenderPerBatch={5}
 removeClippedSubviews
 
+showsVerticalScrollIndicator={false}
+
+/* ===== HAPTIC FEEDBACK ===== */
+
 onMomentumScrollEnd={(event)=>{
 
-const offsetY = event.nativeEvent.contentOffset.y
-const index = Math.round(offsetY/CARD_HEIGHT)
+const offsetY =
+event?.nativeEvent?.contentOffset?.y || 0
 
-if(index!==currentIndex.current){
+const index =
+Math.round(offsetY / CARD_HEIGHT)
 
-currentIndex.current=index
+if(index !== currentIndex.current){
+
+currentIndex.current = index
 
 Haptics.impactAsync(
 Haptics.ImpactFeedbackStyle.Light
@@ -265,6 +265,8 @@ Haptics.ImpactFeedbackStyle.Light
 
 }}
 
+/* ===== PULL REFRESH ===== */
+
 refreshControl={
 <RefreshControl
 refreshing={refreshing}
@@ -273,12 +275,16 @@ tintColor="#FFD54F"
 />
 }
 
+/* ===== SNAP STABILITY ===== */
+
 getItemLayout={(data,index)=>({
 length:CARD_HEIGHT,
 offset:CARD_HEIGHT*index,
 index
 })}
 
+overScrollMode="never"
+bounces={false}
 />
 
 </SafeAreaView>
@@ -292,7 +298,7 @@ index
 STYLES
 ========================= */
 
-const styles=StyleSheet.create({
+const styles = StyleSheet.create({
 
 container:{
 flex:1,

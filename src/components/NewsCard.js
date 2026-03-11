@@ -26,13 +26,21 @@ const image =
 article?.image ||
 "https://images.unsplash.com/photo-1504711434969-e33886168f5c"
 
+const title =
+article?.title || "News update"
 
-/* CONFIGURE AUDIO MODE */
+const summary =
+article?.summary || "Details unavailable."
+
+/* =========================
+CONFIGURE AUDIO
+========================= */
 
 useEffect(()=>{
 
 Audio.setAudioModeAsync({
 playsInSilentModeIOS:true,
+staysActiveInBackground:false,
 shouldDuckAndroid:true
 })
 
@@ -48,8 +56,9 @@ soundRef.current=null
 },[])
 
 
-
-/* PLAY AUDIO */
+/* =========================
+PLAY AUDIO
+========================= */
 
 const playAudio = async()=>{
 
@@ -69,11 +78,11 @@ soundRef.current=null
 
 }
 
-/* get audio url */
+/* fetch audio url */
 
 const url =
 await getAudioUrl(
-article.audioText || article.summary
+article.audioText || summary
 )
 
 if(!url){
@@ -93,8 +102,7 @@ await Audio.Sound.createAsync(
 
 soundRef.current = sound
 
-
-/* stop when finished */
+/* auto cleanup */
 
 sound.setOnPlaybackStatusUpdate(status=>{
 
@@ -107,10 +115,9 @@ soundRef.current=null
 
 })
 
-
 }catch(e){
 
-console.log("AUDIO ERROR:",e)
+console.log("Audio error:",e)
 
 }
 
@@ -119,18 +126,24 @@ setLoadingAudio(false)
 }
 
 
-
-/* OPEN ARTICLE */
+/* =========================
+OPEN ARTICLE
+========================= */
 
 const openArticle = ()=>{
 
 if(article?.url){
+
 Linking.openURL(article.url)
-}
 
 }
 
+}
 
+
+/* =========================
+UI
+========================= */
 
 return(
 
@@ -141,19 +154,20 @@ return(
 <Image
 source={{uri:image}}
 style={styles.image}
+resizeMode="cover"
 />
 
 <LinearGradient
 colors={[
 "rgba(0,0,0,0)",
-"rgba(0,0,0,0.6)",
+"rgba(0,0,0,0.55)",
 "rgba(0,0,0,0.95)"
 ]}
 style={styles.gradient}
 >
 
 <Text style={styles.title}>
-{article?.title}
+{title}
 </Text>
 
 </LinearGradient>
@@ -161,15 +175,14 @@ style={styles.gradient}
 </View>
 
 
-
 <View style={styles.content}>
 
 <Text style={styles.meta}>
-{article?.source} • {article?.time}
+{article?.source || "News"} • {article?.time || ""}
 </Text>
 
 <Text numberOfLines={6} style={styles.summary}>
-{article?.summary}
+{summary}
 </Text>
 
 
@@ -180,6 +193,7 @@ style={styles.gradient}
 <TouchableOpacity
 style={styles.playButton}
 onPress={playAudio}
+activeOpacity={0.7}
 >
 
 {loadingAudio
@@ -190,7 +204,10 @@ onPress={playAudio}
 </TouchableOpacity>
 
 
-<TouchableOpacity onPress={openArticle}>
+<TouchableOpacity
+onPress={openArticle}
+activeOpacity={0.7}
+>
 
 <Text style={styles.moreText}>
 Tap to know more
@@ -208,7 +225,6 @@ Tap to know more
 )
 
 }
-
 
 
 const styles = StyleSheet.create({
@@ -238,9 +254,10 @@ padding:16
 },
 
 title:{
-color:"#fff",
+color:"#FFFFFF",
 fontSize:18,
-fontWeight:"700"
+fontWeight:"700",
+lineHeight:22
 },
 
 content:{
