@@ -35,8 +35,6 @@ const flatRef = useRef(null)
 const currentIndex = useRef(0)
 const fetching = useRef(false)
 
-/* exact card height for 1 swipe per screen */
-
 const CARD_HEIGHT =
 SCREEN_HEIGHT -
 headerHeight -
@@ -56,7 +54,22 @@ try{
 
 console.log("Fetching:",cat)
 
-const res = await fetch(`${API}/${cat}`)
+const controller = new AbortController()
+
+const timeout = setTimeout(()=>{
+controller.abort()
+},8000)
+
+const res = await fetch(`${API}/${cat}`,{
+signal:controller.signal
+})
+
+clearTimeout(timeout)
+
+if(!res.ok){
+throw new Error("API error")
+}
+
 const json = await res.json()
 
 let list = []
@@ -65,7 +78,7 @@ if(json?.ok && Array.isArray(json.articles)){
 list = json.articles
 }
 
-/* remove invalid news */
+/* remove invalid */
 
 list = list.filter(a =>
 a &&
@@ -75,10 +88,7 @@ a.image &&
 a.url
 )
 
-/* DO NOT SORT — backend already sorted */
-
-
-/* INSERT ADS */
+/* build feed with ads */
 
 const feed = []
 
@@ -87,23 +97,23 @@ list.forEach((item,index)=>{
 feed.push(item)
 
 if((index+1)%5===0){
-
 feed.push({
 id:`ad-${index}`,
 type:"ad"
 })
-
 }
 
 })
 
-if(feed.length>0){
 setArticles(feed)
+
+}catch(err){
+
+if(err.name==="AbortError"){
+console.log("Request timeout:",cat)
+}else{
+console.log("News fetch error:",err)
 }
-
-}catch(e){
-
-console.log("NEWS ERROR",e)
 
 }
 
@@ -120,6 +130,7 @@ CATEGORY CHANGE
 
 useEffect(()=>{
 
+setArticles([])
 setLoading(true)
 
 flatRef.current?.scrollToOffset({
@@ -137,10 +148,8 @@ PULL REFRESH
 ========================= */
 
 const onRefresh = ()=>{
-
 setRefreshing(true)
 fetchNews(category)
-
 }
 
 
@@ -224,7 +233,7 @@ keyExtractor={(item,index)=>
 item?.id ? String(item.id) : String(index)
 }
 
-/* ===== INSHORTS STYLE SWIPE ===== */
+/* Swipe like Inshorts */
 
 pagingEnabled
 snapToInterval={CARD_HEIGHT}
@@ -234,7 +243,7 @@ disableIntervalMomentum
 
 scrollEventThrottle={16}
 
-/* ===== PERFORMANCE ===== */
+/* Performance */
 
 initialNumToRender={5}
 windowSize={5}
@@ -243,7 +252,7 @@ removeClippedSubviews
 
 showsVerticalScrollIndicator={false}
 
-/* ===== HAPTIC FEEDBACK ===== */
+/* Haptic feedback */
 
 onMomentumScrollEnd={(event)=>{
 
@@ -265,7 +274,7 @@ Haptics.ImpactFeedbackStyle.Light
 
 }}
 
-/* ===== PULL REFRESH ===== */
+/* Pull refresh */
 
 refreshControl={
 <RefreshControl
@@ -275,7 +284,7 @@ tintColor="#FFD54F"
 />
 }
 
-/* ===== SNAP STABILITY ===== */
+/* FlatList stability */
 
 getItemLayout={(data,index)=>({
 length:CARD_HEIGHT,
