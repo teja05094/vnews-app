@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react"
+import React, { useEffect, useState, useRef, useMemo } from "react"
 import {
 View,
 Text,
@@ -50,13 +50,14 @@ const fetchNews = async(cat)=>{
 if(fetching.current) return
 fetching.current = true
 
+const controller = new AbortController()
+let timeout
+
 try{
 
 console.log("Fetching:",cat)
 
-const controller = new AbortController()
-
-const timeout = setTimeout(()=>{
+timeout = setTimeout(()=>{
 controller.abort()
 },8000)
 
@@ -74,29 +75,24 @@ const json = await res.json()
 
 let list = []
 
-/* backend format */
-
 if(json?.ok && Array.isArray(json.articles)){
 list = json.articles
 }
-
-/* fallback support */
-
 else if(Array.isArray(json)){
 list = json
 }
 
-/* remove invalid */
+/* basic validation */
 
 list = list.filter(a => a && a.title && a.url)
 
-/* fallback if filter removes all */
+/* fallback */
 
 if(list.length === 0 && json?.articles){
 list = json.articles
 }
 
-/* normalize IDs */
+/* normalize ids */
 
 list = list.map((item,index)=>({
 ...item,
@@ -131,6 +127,8 @@ console.log("News fetch error:",err)
 }
 
 }finally{
+
+clearTimeout(timeout)
 
 setLoading(false)
 setRefreshing(false)
@@ -250,16 +248,15 @@ keyExtractor={(item,index)=>
 item?.id ? String(item.id) : String(index)
 }
 
-/* Inshorts-style swipe */
+/* INSHORTS STYLE SWIPE */
 
 pagingEnabled
 snapToInterval={CARD_HEIGHT}
 snapToAlignment="start"
-decelerationRate="fast"
+decelerationRate={0.92}
 disableIntervalMomentum
 
-/* smoother scrolling */
-
+scrollEnabled={!loading}
 scrollEventThrottle={16}
 
 /* performance */
@@ -310,8 +307,6 @@ length:CARD_HEIGHT,
 offset:CARD_HEIGHT*index,
 index
 })}
-
-/* remove overscroll bounce */
 
 overScrollMode="never"
 bounces={false}
