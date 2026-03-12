@@ -22,6 +22,10 @@ const soundRef = useRef(null)
 
 if(!article) return null
 
+/* =========================
+SAFE DATA EXTRACTION
+========================= */
+
 const image =
 article?.image ||
 "https://images.unsplash.com/photo-1504711434969-e33886168f5c"
@@ -30,7 +34,25 @@ const title =
 article?.title || "News update"
 
 const summary =
-article?.summary || "Details unavailable."
+article?.summary ||
+article?.description ||
+"Details unavailable."
+
+/* handle source safely */
+
+let sourceName = "News"
+
+if(typeof article?.source === "string"){
+sourceName = article.source
+}
+
+else if(typeof article?.source === "object"){
+sourceName = article?.source?.name || "News"
+}
+
+const time =
+article?.time ||
+""
 
 /* =========================
 CONFIGURE AUDIO
@@ -82,7 +104,7 @@ soundRef.current=null
 
 const url =
 await getAudioUrl(
-article.audioText || summary
+article?.audioText || summary
 )
 
 if(!url){
@@ -178,7 +200,7 @@ style={styles.gradient}
 <View style={styles.content}>
 
 <Text style={styles.meta}>
-{article?.source || "News"} • {article?.time || ""}
+{sourceName} • {time}
 </Text>
 
 <Text numberOfLines={6} style={styles.summary}>

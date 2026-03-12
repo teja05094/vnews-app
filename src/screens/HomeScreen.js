@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useMemo } from "react"
+import React, { useEffect, useState, useRef } from "react"
 import {
 View,
 Text,
@@ -45,7 +45,7 @@ insets.bottom
 FETCH NEWS
 ========================= */
 
-const fetchNews = async(cat)=>{
+const fetchNews = async(cat,background=false)=>{
 
 if(fetching.current) return
 fetching.current = true
@@ -55,7 +55,9 @@ let timeout
 
 try{
 
+if(!background){
 console.log("Fetching:",cat)
+}
 
 timeout = setTimeout(()=>{
 controller.abort()
@@ -116,7 +118,29 @@ type:"ad"
 
 })
 
+/* IMPORTANT
+background refresh should NOT reset scroll
+*/
+
+if(background){
+
+setArticles(prev => {
+
+/* prevent unnecessary rerender */
+
+if(JSON.stringify(prev.slice(0,10)) === JSON.stringify(feed.slice(0,10))){
+return prev
+}
+
+return feed
+
+})
+
+}else{
+
 setArticles(feed)
+
+}
 
 }catch(err){
 
@@ -154,6 +178,25 @@ animated:false
 })
 
 fetchNews(category)
+
+},[category])
+
+
+/* =========================
+AUTO REFRESH (3 MINUTES)
+========================= */
+
+useEffect(()=>{
+
+const interval = setInterval(()=>{
+
+console.log("Auto refresh:",category)
+
+fetchNews(category,true)
+
+},180000) // 3 minutes
+
+return ()=> clearInterval(interval)
 
 },[category])
 
