@@ -74,21 +74,36 @@ const json = await res.json()
 
 let list = []
 
+/* backend format */
+
 if(json?.ok && Array.isArray(json.articles)){
 list = json.articles
 }
 
+/* fallback support */
+
+else if(Array.isArray(json)){
+list = json
+}
+
 /* remove invalid */
 
-list = list.filter(a =>
-a &&
-a.title &&
-a.summary &&
-a.image &&
-a.url
-)
+list = list.filter(a => a && a.title && a.url)
 
-/* build feed with ads */
+/* fallback if filter removes all */
+
+if(list.length === 0 && json?.articles){
+list = json.articles
+}
+
+/* normalize IDs */
+
+list = list.map((item,index)=>({
+...item,
+id: item.id || item.url || `news-${index}`
+}))
+
+/* build feed + ads */
 
 const feed = []
 
@@ -115,11 +130,13 @@ console.log("Request timeout:",cat)
 console.log("News fetch error:",err)
 }
 
-}
+}finally{
 
 setLoading(false)
 setRefreshing(false)
 fetching.current = false
+
+}
 
 }
 
@@ -224,8 +241,8 @@ onChange={setCategory}
 
 <FlatList
 ref={flatRef}
-
 data={articles}
+extraData={articles}
 
 renderItem={renderItem}
 
@@ -233,7 +250,7 @@ keyExtractor={(item,index)=>
 item?.id ? String(item.id) : String(index)
 }
 
-/* Swipe like Inshorts */
+/* Inshorts-style swipe */
 
 pagingEnabled
 snapToInterval={CARD_HEIGHT}
@@ -241,9 +258,11 @@ snapToAlignment="start"
 decelerationRate="fast"
 disableIntervalMomentum
 
+/* smoother scrolling */
+
 scrollEventThrottle={16}
 
-/* Performance */
+/* performance */
 
 initialNumToRender={5}
 windowSize={5}
@@ -252,7 +271,7 @@ removeClippedSubviews
 
 showsVerticalScrollIndicator={false}
 
-/* Haptic feedback */
+/* swipe haptics */
 
 onMomentumScrollEnd={(event)=>{
 
@@ -274,7 +293,7 @@ Haptics.ImpactFeedbackStyle.Light
 
 }}
 
-/* Pull refresh */
+/* pull refresh */
 
 refreshControl={
 <RefreshControl
@@ -284,13 +303,15 @@ tintColor="#FFD54F"
 />
 }
 
-/* FlatList stability */
+/* flatlist stability */
 
 getItemLayout={(data,index)=>({
 length:CARD_HEIGHT,
 offset:CARD_HEIGHT*index,
 index
 })}
+
+/* remove overscroll bounce */
 
 overScrollMode="never"
 bounces={false}
